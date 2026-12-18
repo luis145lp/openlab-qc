@@ -2,7 +2,7 @@
 
 ## Controlled procedure mapping
 
-- ACC-003, update 17 (2025-10-21): official Monier-Williams; shrimp matrix; sample mass 50 ± 1 g; NaOH 0.01 N; visual endpoint yellow-pajama persistent for at least 20 seconds.
+- ACC-003, update 17 (2025-10-21): official Monier-Williams; shrimp matrix; sample mass 50 ± 1 g; NaOH 0.01 N; visual endpoint straw-yellow persistent for at least 20 seconds.
 - ACC-007, update 08 (2025-10-20): modified Monier-Williams using Büchi; internal equipment code 1842; program SO2 BASIC DIST; potentiometer LFQ-E-01; sample mass 20 ± 0.5 g; NaOH 0.01 N; 3% hydrogen peroxide receiver; endpoint pH 4.75–4.8.
 - ACC-007 analytical blank is performed daily or whenever a method solution changes; blank is performed in duplicate and the duplicate blank variation must not exceed ±0.2 (as stated in the procedure).
 
