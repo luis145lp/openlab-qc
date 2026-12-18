@@ -5,7 +5,7 @@ This prototype does not persist records or replace controlled laboratory records
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 import csv
 import io
 
@@ -79,22 +79,74 @@ st.warning(
     "controlados del laboratorio y no está validado para emitir resultados acreditados."
 )
 
-with st.sidebar:
-    st.header("Datos del análisis")
-    sample_id = st.text_input("Identificación de muestra", placeholder="Ej. M-2026-001")
-    analyst = st.text_input("Analista", placeholder="Nombre o código")
-    analysis_date = st.date_input("Fecha de análisis", value=date.today())
-    st.divider()
-    st.caption("Los datos ingresados permanecen en la sesión de esta aplicación; "
-               "esta versión no los guarda en una base de datos.")
+if "sample_metadata" not in st.session_state:
+    st.session_state.sample_metadata = {
+        "Lote": "", "Proveedor": "", "Piscina": "", "Número de muestra": "",
+        "Cantidad de tinas": 1, "Analista": "", "Fecha": date.today(),
+        "Hora": datetime.now().replace(second=0, microsecond=0).time(),
+    }
+if "metadata_history" not in st.session_state:
+    st.session_state.metadata_history = []
+if "analysis_history" not in st.session_state:
+    st.session_state.analysis_history = []
 
-tab_single, tab_duplicate, tab_recovery, tab_info = st.tabs(
-    ["Cálculo individual", "Duplicados", "Fortificación", "Métodos y criterios"]
+with st.sidebar:
+    st.header("Identificación y trazabilidad")
+    st.caption("Datos de recepción y origen de la muestra")
+    with st.form("sample_metadata_form"):
+        lote = st.text_input("Lote", value=st.session_state.sample_metadata["Lote"], placeholder="Ej. LOT-2026-001")
+        proveedor = st.text_input("Proveedor", value=st.session_state.sample_metadata["Proveedor"], placeholder="Nombre del proveedor")
+        piscina = st.text_input("Piscina", value=st.session_state.sample_metadata["Piscina"], placeholder="Ej. P-04")
+        sample_id = st.text_input("Número de muestra", value=st.session_state.sample_metadata["Número de muestra"], placeholder="Ej. M-001")
+        tub_count = st.number_input("Cantidad de tinas", min_value=1, max_value=10000, step=1, value=int(st.session_state.sample_metadata["Cantidad de tinas"]))
+        analyst = st.text_input("Analista responsable", value=st.session_state.sample_metadata["Analista"], placeholder="Nombre o código")
+        analysis_date = st.date_input("Fecha de análisis", value=st.session_state.sample_metadata["Fecha"])
+        analysis_time = st.time_input("Hora de análisis", value=st.session_state.sample_metadata["Hora"])
+        save_metadata = st.form_submit_button("Guardar ficha de muestra", type="primary")
+    if save_metadata:
+        updated = {
+            "Lote": lote.strip(), "Proveedor": proveedor.strip(), "Piscina": piscina.strip(),
+            "Número de muestra": sample_id.strip(), "Cantidad de tinas": int(tub_count),
+            "Analista": analyst.strip(), "Fecha": analysis_date, "Hora": analysis_time,
+        }
+        previous = st.session_state.sample_metadata.copy()
+        changes = []
+        for field, new_value in updated.items():
+            old_value = previous.get(field)
+            if old_value != new_value:
+                changes.append({"Campo": field, "Valor anterior": str(old_value), "Valor nuevo": str(new_value)})
+        if changes:
+            st.session_state.metadata_history.append({
+                "Fecha y hora del cambio": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "Cambios": changes,
+            })
+        st.session_state.sample_metadata = updated
+        st.success("Ficha de muestra actualizada.")
+    current = st.session_state.sample_metadata
+    sample_id = current["Número de muestra"]
+    analyst = current["Analista"]
+    analysis_date = current["Fecha"]
+    analysis_time = current["Hora"]
+    st.divider()
+    st.caption("La ficha y el historial se conservan durante esta sesión. Aún no existe almacenamiento permanente.")
+
+tab_single, tab_duplicate, tab_recovery, tab_info, tab_trace = st.tabs(
+    ["Cálculo individual", "Duplicados", "Fortificación", "Métodos y criterios", "Trazabilidad e historial"]
 )
 
-def show_result(value: float) -> None:
+def show_result(value: float, method_name: str, raw_data: dict) -> None:
     st.metric("Resultado de SO₂", f"{value:.4f} mg/kg")
     st.caption("Resultado calculado con la ecuación documentada para el procedimiento.")
+    metadata = st.session_state.sample_metadata.copy()
+    record = {
+        "Fecha y hora de cálculo": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "Ficha de muestra": metadata,
+        "Método": method_name,
+        "Datos originales": raw_data,
+        "Resultado SO₂ (mg/kg)": round(float(value), 6),
+    }
+    st.session_state.analysis_history.append(record)
+    st.success("Resultado añadido al historial de esta sesión.")
 
 with tab_single:
     st.markdown("### Cálculo individual de SO₂")
@@ -118,7 +170,11 @@ with tab_single:
                     st.error("La masa está fuera del intervalo indicado en ACC-003 (49–51 g).")
                 else:
                     result = calculate_monier_williams_so2(titre, normality, mass)
-                    show_result(result)
+                    show_result(result, method, {
+                        "Masa real (g)": mass,
+                        "Volumen NaOH (mL)": titre,
+                        "Normalidad NaOH (N)": normality,
+                    })
                     st.success("Cálculo completado. Verifica los datos contra el registro original.")
             except ValueError as exc:
                 st.error(str(exc))
@@ -142,7 +198,13 @@ with tab_single:
                     st.error("La masa está fuera del intervalo indicado en ACC-007 (19,5–20,5 g).")
                 else:
                     result = calculate_buchi_ph_so2(titre, blank, normality, endpoint, mass)
-                    show_result(result)
+                    show_result(result, method, {
+                        "Masa real (g)": mass,
+                        "Volumen NaOH muestra (mL)": titre,
+                        "Volumen NaOH blanco (mL)": blank,
+                        "Normalidad NaOH (N)": normality,
+                        "pH final": endpoint,
+                    })
                     st.caption(f"Volumen corregido: {titre - blank:.4f} mL · Punto final aceptado: {ENDPOINT_PH_MIN:.2f}–{ENDPOINT_PH_MAX:.2f}")
                     st.success("Cálculo completado. Verifica los datos contra el registro original.")
             except ValueError as exc:
@@ -217,10 +279,59 @@ with tab_info:
         "validación/verificación. No utilizar el estado automático como liberación "
         "de resultados acreditados hasta aprobar la validación del software."
     )
-    st.markdown("**Trazabilidad de esta versión**")
-    st.write(f"Muestra: {sample_id or 'No indicada'}")
+    st.markdown("**Ficha de muestra activa**")
+    st.write(f"Número de muestra: {sample_id or 'No indicado'}")
     st.write(f"Analista: {analyst or 'No indicado'}")
-    st.write(f"Fecha: {analysis_date.isoformat()}")
+    st.write(f"Fecha y hora: {analysis_date.isoformat()} {analysis_time.strftime('%H:%M')}")
     st.caption("Esta versión no persiste datos ni genera registros oficiales.")
+
+with tab_trace:
+    st.markdown("### Trazabilidad de muestras y auditoría de cambios")
+    st.caption("Consulta la ficha activa, los resultados calculados y los cambios registrados durante esta sesión.")
+    active = st.session_state.sample_metadata
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Identificación de recepción**")
+        for field in ["Lote", "Proveedor", "Piscina", "Número de muestra", "Cantidad de tinas"]:
+            st.write(f"**{field}:** {active.get(field, '')}")
+    with right:
+        st.markdown("**Responsabilidad analítica**")
+        st.write(f"**Analista:** {active.get('Analista', '')}")
+        st.write(f"**Fecha:** {active.get('Fecha', '')}")
+        st.write(f"**Hora:** {active.get('Hora', '')}")
+    st.divider()
+    st.markdown("#### Historial de resultados")
+    if st.session_state.analysis_history:
+        import pandas as pd
+        rows = []
+        for item in st.session_state.analysis_history:
+            meta = item["Ficha de muestra"]
+            rows.append({
+                "Fecha/hora de cálculo": item["Fecha y hora de cálculo"],
+                "Lote": meta.get("Lote", ""),
+                "Proveedor": meta.get("Proveedor", ""),
+                "Piscina": meta.get("Piscina", ""),
+                "Muestra": meta.get("Número de muestra", ""),
+                "Tinas": meta.get("Cantidad de tinas", ""),
+                "Método": item["Método"],
+                "Resultado SO₂ (mg/kg)": item["Resultado SO₂ (mg/kg)"],
+            })
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        with st.expander("Ver datos originales de titulación"):
+            for index, item in enumerate(st.session_state.analysis_history, start=1):
+                st.markdown(f"**Análisis {index} · {item['Método']}**")
+                st.json(item["Datos originales"])
+    else:
+        st.info("Todavía no hay resultados calculados en esta sesión.")
+    st.divider()
+    st.markdown("#### Historial de modificaciones de la ficha")
+    if st.session_state.metadata_history:
+        for index, event in enumerate(reversed(st.session_state.metadata_history), start=1):
+            with st.expander(f"Cambio {index} · {event['Fecha y hora del cambio']}"):
+                for change in event["Cambios"]:
+                    st.write(f"**{change['Campo']}:** {change['Valor anterior']} → {change['Valor nuevo']}")
+    else:
+        st.info("Los cambios de la ficha aparecerán aquí después de guardar una modificación.")
+    st.warning("El historial es temporal y vive en la sesión de Streamlit. Para trazabilidad formal se necesitará una base de datos, control de usuarios y respaldo.")
 
 st.markdown('<div class="ol-footer">OpenLab QC · Prototipo científico de control de calidad · Uso de desarrollo y verificación.</div>', unsafe_allow_html=True)
