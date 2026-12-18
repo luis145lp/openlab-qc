@@ -25,9 +25,54 @@ from openlab_qc.sulfur_dioxide.quality_control import (
 
 st.set_page_config(page_title="OpenLab QC | SO₂", page_icon="🔬", layout="wide")
 
-st.title("🔬 OpenLab QC")
-st.subheader("Módulo de dióxido de azufre (SO₂)")
-st.caption("Prototipo de cálculo analítico · ACC-003 y ACC-007")
+# Scientific blue visual identity
+st.markdown("""
+<style>
+.stApp { background: linear-gradient(180deg,#f3f8fd 0%,#ffffff 38%); }
+.block-container { max-width: 1450px; padding-top: 1.8rem; padding-bottom: 3rem; }
+[data-testid="stSidebar"] { background:#eef5fb; border-right:1px solid #d6e5f2; }
+h1,h2,h3 { color:#0b3154; letter-spacing:-.02em; }
+div[data-testid="stMetric"] { background:#fff; border:1px solid #d5e4f1; padding:14px 16px; border-radius:13px; }
+.stButton > button[kind="primary"] { background:#1769aa; border-color:#1769aa; border-radius:9px; font-weight:650; }
+.stButton > button[kind="primary"]:hover { background:#0b528d; border-color:#0b528d; }
+.stTabs [data-baseweb="tab-list"] { gap:8px; border-bottom:1px solid #d5e4f1; }
+.stTabs [data-baseweb="tab"] { border-radius:9px 9px 0 0; padding:10px 15px; }
+div[data-testid="stAlert"] { border-radius:12px; }
+.ol-hero { background:linear-gradient(115deg,#0b3154,#1769aa 72%,#3d8fc8); color:#fff; padding:26px 30px; border-radius:17px; margin-bottom:20px; box-shadow:0 8px 24px rgba(11,49,84,.13); }
+.ol-hero h1 { color:#fff; font-size:2.1rem; margin:0 0 5px; }
+.ol-hero p { color:#e5f2fc; margin:0; }
+.ol-eyebrow { color:#b9dcf8; text-transform:uppercase; letter-spacing:.13em; font-size:.72rem; font-weight:700; margin-bottom:8px; }
+.ol-card { background:#fff; border:1px solid #d5e4f1; border-radius:13px; padding:15px 17px; min-height:94px; }
+.ol-label { color:#607b92; font-size:.75rem; text-transform:uppercase; letter-spacing:.07em; font-weight:700; }
+.ol-value { color:#0b3154; font-size:1.12rem; font-weight:750; margin-top:5px; }
+.ol-note { color:#667f94; font-size:.8rem; margin-top:3px; }
+.ol-footer { color:#71869a; font-size:.78rem; border-top:1px solid #e1eaf2; padding-top:13px; margin-top:26px; }
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<div class="ol-hero">
+  <div class="ol-eyebrow">Sistema de apoyo analítico · Laboratorio</div>
+  <h1>🔬 OpenLab QC</h1>
+  <p>Control de calidad analítico · Módulo de dióxido de azufre (SO₂)</p>
+</div>
+""", unsafe_allow_html=True)
+
+k1, k2, k3 = st.columns(3)
+for col, label, value, note in [
+    (k1, "Procedimientos", "ACC-003 / ACC-007", "Monier-Williams oficial y Büchi modificado"),
+    (k2, "Analito", "Dióxido de azufre", "Resultado expresado como mg/kg de SO₂"),
+    (k3, "Versión", "Prototipo 0.1", "Interfaz local · datos no persistentes"),
+]:
+    with col:
+        st.markdown(
+            f'<div class="ol-card"><div class="ol-label">{label}</div>'
+            f'<div class="ol-value">{value}</div><div class="ol-note">{note}</div></div>',
+            unsafe_allow_html=True,
+        )
+
+
+st.markdown("### Área de trabajo analítico")
 
 st.warning(
     "Prototipo en desarrollo. No almacena registros, no sustituye los formatos "
@@ -177,3 +222,5 @@ with tab_info:
     st.write(f"Analista: {analyst or 'No indicado'}")
     st.write(f"Fecha: {analysis_date.isoformat()}")
     st.caption("Esta versión no persiste datos ni genera registros oficiales.")
+
+st.markdown('<div class="ol-footer">OpenLab QC · Prototipo científico de control de calidad · Uso de desarrollo y verificación.</div>', unsafe_allow_html=True)
