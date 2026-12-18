@@ -1,74 +1,73 @@
-# Sulfur dioxide calculation methodology
+# Sulfur dioxide calculation methodology — SONGA procedures
 
-## Scope
+## Controlled procedure mapping
 
-This document describes two alkalimetric calculations that report sulfur dioxide (SO2) as mg/kg:
+- ACC-003, update 17 (2025-10-21): official Monier-Williams; shrimp matrix; sample mass 50 ± 1 g; NaOH 0.01 N; visual endpoint yellow-pajama persistent for at least 20 seconds.
+- ACC-007, update 08 (2025-10-20): modified Monier-Williams using Büchi; internal equipment code 1842; program SO2 BASIC DIST; potentiometer LFQ-E-01; sample mass 20 ± 0.5 g; NaOH 0.01 N; 3% hydrogen peroxide receiver; endpoint pH 4.75–4.8.
+- ACC-007 analytical blank is performed daily or whenever a method solution changes; blank is performed in duplicate and the duplicate blank variation must not exceed ±0.2 (as stated in the procedure).
 
-1. Official Monier-Williams: titration of the peroxide receiver using standardized sodium hydroxide, expressed using NaOH normality.
-2. Modified Monier-Williams with steam distillation and pH-electrode endpoint: SO2 is absorbed in hydrogen peroxide and the receiver solution is titrated with standardized NaOH.
+## 1. ACC-003 official Monier-Williams
 
-The second calculation is specifically the pH-electrode alkalimetric variant. It is not the separate BUCHI iodometric back-titration procedure that uses iodine in the receiver and sodium thiosulfate to titrate residual iodine.
+Controlled equation:
 
-## 1. Official Monier-Williams
+SO2 (mg/kg) = (32.03 * VNaOH * N * 1000) / Ps
 
-Inputs:
-- Sample NaOH consumption, mL.
-- Reagent blank NaOH consumption, mL.
-- Actual NaOH normality, eq/L.
-- Sample mass, g (user's current procedure: 50 g).
-- Standardization factor, dimensionless (default 1.000).
+Inputs: NaOH volume consumed to endpoint (mL), actual NaOH normality (eq/L), and actual sample mass (g), nominally 50 g.
 
-Equation:
+ACC-003 presents this equation without an explicit blank subtraction. The software therefore does not subtract a blank for ACC-003. Any change requires an approved procedure revision.
 
-SO2 (mg/kg) = (Vcorrected * N * f * 32.03 * 1000) / m
+## 2. ACC-007 modified Monier-Williams using Büchi
 
-where Vcorrected = Vsample - Vblank. The factor 32.03 is the equivalent mass of SO2 in mg/meq.
+Controlled equation:
 
-## 2. Modified Monier-Williams, pH-electrode alkalimetric variant
+SO2 (mg/kg) = (32.03 * (VNaOH - VB) * N * 1000) / Ps
 
-Inputs:
-- Sample NaOH consumption, mL.
-- Reagent blank NaOH consumption, mL.
-- NaOH molarity, mol/L.
-- Sample mass, g (user's current procedure: 20 g).
-- Titrant factor, dimensionless (default 1.000).
-- Endpoint pH recorded from the controlled laboratory procedure.
+Inputs: sample NaOH titre (mL), analytical blank titre (mL), actual NaOH normality (eq/L), actual sample mass (g), nominally 20 g, and endpoint pH accepted from 4.75 to 4.80.
 
-Equation:
+Near the endpoint, ACC-007 instructs titration dropwise, waiting approximately 5 seconds per drop around pH 4.5 and avoiding overshoot. The endpoint pH is method metadata and acceptance validation; it is not a multiplier in the calculation.
 
-SO2 (mg/kg) = (Vcorrected * c * 64.0648 * f * 1000) / (2 * m)
+## 3. Büchi instrument configuration
 
-where Vcorrected = Vsample - Vblank, c is NaOH molarity in mol/L, 64.0648 g/mol is the molar mass of SO2, and 2 is the acid-base valency.
+The controlled procedure identifies the instrument as Büchi distiller, internal code 1842, and method/program SO2 BASIC DIST. It identifies the potentiometer as LFQ-E-01. The procedure does not state the manufacturer's commercial model designation; do not infer one.
 
-The endpoint pH is method metadata and does not enter the stoichiometric equation. The correct endpoint must come from the laboratory's approved procedure; the software only checks that the entered pH is within 0–14.
+## 4. Input and calculation safeguards
 
-Do not enter a normality value into a molarity field unless the concentration basis has been confirmed. For NaOH in this one-equivalent acid-base reaction, molarity and normality are numerically equal, but the field must match the laboratory's titrant record.
+- Sample mass and NaOH normality must be finite and greater than zero.
+- Sample and blank titre volumes must be finite and non-negative.
+- Büchi blank titre cannot exceed sample titre.
+- Büchi endpoint pH must be between 4.75 and 4.80 inclusive.
+- Use the actual weighed sample mass, not the nominal mass, in calculations.
+- Display the corrected titre for Büchi as VNaOH - VB.
+- Do not apply blank subtraction to ACC-003 unless the controlled method is revised.
 
-## Input validation
+## 5. Quality-control requirements from ACC-003 / ACC-007
 
-- Sample mass, titrant concentration, and titrant factor must be finite and greater than zero.
-- Sample and blank titrant volumes must be finite and non-negative.
-- Blank volume cannot exceed sample titrant volume.
-- Büchi pH metadata must be finite and between 0 and 14.
-- A zero corrected titrant volume is permitted and returns 0 mg/kg.
+Both method procedures state:
+- At least one duplicate of the same sample per work shift.
+- Duplicate precision criterion: CVr ≤ 14.1%.
+- Fortified sample: one per week using standard material and one quarterly using CRM/MRC.
+- Recovery acceptance: 80–120%.
+- Monthly intralaboratory comparison involving authorized analysts, assessed against method verification uncertainty.
+- Interlaboratory testing according to the laboratory program.
+- Control charts populated with duplicate results; results outside repeatability limits are repeated, and persistent failures trigger a nonconforming-work record (TNC).
 
-## Illustrative software checks
+ACC-007 additionally specifies:
+- Analytical blank each day of analysis or whenever a method solution changes.
+- Blank performed in duplicate; maximum variation ±0.2, otherwise repeat.
+- Blank subtraction in the calculation.
 
-Monier-Williams: 0.75 mL sample titrant, 0.00 mL blank, 0.010 eq/L NaOH, 50 g sample gives 4.8045 mg/kg.
+PLAB-001 states that physicochemical duplicates are evaluated using CV% from the technical reference standard, and that at least one same-sample duplicate is required per shift for both Büchi and Monier.
 
-Modified Monier-Williams pH variant: 0.30 mL sample titrant, 0.00 mL blank, 0.010 mol/L NaOH, 20 g sample gives 4.80486 mg/kg.
+## 6. Illustrative software checks
 
-These are arithmetic test fixtures, not certified reference results or experimental validation data.
+ACC-003: 0.75 mL NaOH, 0.010 N, 50.0 g gives 4.8045 mg/kg.
 
-## Limitations and review required before laboratory use
+ACC-007: 0.35 mL sample titre minus 0.05 mL blank, 0.010 N, 20.0 g gives 4.8045 mg/kg.
 
-- Confirm the controlled method, exact endpoint pH, receiver composition, titrant identity/concentration basis, blank procedure, and any dilution or aliquot factors.
-- If an aliquot rather than the full receiver is titrated, include the approved aliquot/dilution correction in a separately reviewed feature.
-- This software does not determine method validity, uncertainty, recovery acceptance, or regulatory conformity.
-- Do not upload confidential laboratory records or proprietary procedures.
-- All outputs require independent technical review before operational use.
+These are arithmetic test fixtures, not experimental validation results or certified reference values.
 
-## References
+## 7. Limitations
 
-- BUCHI, "Staying Fresh: Uncovering the Secrets of Sulfur Dioxide Analysis": https://www.buchi.com/en/blogs/shallot-holmes/staying-fresh-uncovering-secrets-sulfur-dioxide-analysis
-- US Code of Federal Regulations, 21 CFR, optimized Monier-Williams method: https://www.govinfo.gov/content/pkg/CFR-2019-title21-vol2/html/CFR-2019-title21-vol2.htm
+- The software calculation does not establish method validity, measurement uncertainty, recovery acceptance, or regulatory conformity.
+- QC control limits and statistical calculations must follow the laboratory's controlled validation/verification data and approved procedures.
+- Any discrepancy between this software and a controlled SOP must be resolved by technical review and change control before operational use.
