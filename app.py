@@ -47,11 +47,6 @@ tab_single, tab_duplicate, tab_recovery, tab_info = st.tabs(
     ["Cálculo individual", "Duplicados", "Fortificación", "Métodos y criterios"]
 )
 
-def require_sample_metadata() -> None:
-    if not sample_id.strip():
-        st.error("Ingresa la identificación de la muestra en el panel lateral.")
-        st.stop()
-
 def show_result(value: float) -> None:
     st.metric("Resultado de SO₂", f"{value:.4f} mg/kg")
     st.caption("Resultado calculado con la ecuación documentada para el procedimiento.")
@@ -63,7 +58,6 @@ with tab_single:
         ["ACC-003 · Monier-Williams oficial", "ACC-007 · Büchi modificado"],
         horizontal=True,
     )
-    require_sample_metadata()
     if method.startswith("ACC-003"):
         st.info("Masa de trabajo: 50 ± 1 g · NaOH nominal: 0,01 N · Punto final visual.")
         col1, col2, col3 = st.columns(3)
