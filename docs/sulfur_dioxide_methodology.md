@@ -71,3 +71,24 @@ These are arithmetic test fixtures, not experimental validation results or certi
 - The software calculation does not establish method validity, measurement uncertainty, recovery acceptance, or regulatory conformity.
 - QC control limits and statistical calculations must follow the laboratory's controlled validation/verification data and approved procedures.
 - Any discrepancy between this software and a controlled SOP must be resolved by technical review and change control before operational use.
+
+
+## 8. Duplicate and fortification QC calculations
+
+The ACC-003 and ACC-007 procedures specify a duplicate precision acceptance limit of CVr ≤ 14.1% and fortified-sample recovery of 80–120%.
+
+The controlled procedure text reviewed states the CVr limit but does not show its equation. The software implementation in `quality_control.py` provisionally calculates the sample coefficient of variation for a pair of results (n=2):
+
+`mean = (x1 + x2) / 2`
+
+`s = sqrt(((x1 - mean)^2 + (x2 - mean)^2) / (n - 1))`
+
+`CVr (%) = (s / mean) * 100`
+
+The technical owner must verify this exact operational definition against the method validation/verification record or its referenced technical standard before routine accredited use. Until confirmed, the application must identify the calculated value as provisional and must not silently represent the formula as explicitly stated in ACC-003 or ACC-007.
+
+For fortification:
+
+`Recovery (%) = ((fortified result - unfortified result) / added SO2) * 100`
+
+The result is accepted when it is between 80% and 120%, inclusive. All three inputs must use the same concentration basis (mg/kg SO2).
