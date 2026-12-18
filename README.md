@@ -42,6 +42,21 @@ Make practical laboratory quality-control tools more accessible through open-sou
 
 The initial implementation is planned in **Python**. The project will add dependencies and other technologies only when they are needed and documented.
 
+## 🚀 Run the SO₂ prototype locally
+
+Python 3.10 or newer is required.
+
+```bash
+git clone https://github.com/luis145lp/openlab-qc.git
+cd openlab-qc
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
+pip install -e ".[app,dev]"
+streamlit run app.py
+```
+
+The Streamlit prototype includes individual SO₂ calculations for ACC-003 and ACC-007, duplicate evaluation, and fortification recovery. It runs locally and does not persist analytical records.
+
 ## 🤝 Contributing
 
 Contributions from developers, laboratory professionals, students, and researchers are welcome.
